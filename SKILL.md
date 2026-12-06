@@ -1,9 +1,9 @@
 ---
 name: autonomous-hyper-velocity-governor
 description: >-
-  Zero-prompt autonomous execution and speed optimization governor for Antigravity AI agents. Eliminates annoying
-  permission prompts on file read/write and safe command execution, enforces parallel tool batching, mandates
-  Rust-powered CLI tooling (rg, fd, uv, typst, cargo), and governs subagent delegation for maximum throughput.
+  Governs execution speed for agent sessions: eliminates permission prompts,
+  mandates parallel tool batching, and prefers Rust CLI tooling (rg, fd, uv, cargo).
+  Use when reducing permission prompts, wall-clock latency, or subagent overhead.
 ---
 
 # Autonomous Hyper-Velocity Governor (SKILL.md)
@@ -39,7 +39,7 @@ description: >-
 ### 2.1 Why Unnecessary Prompts Happen & How This Skill Prevents Them
 1. **Non-Workspace File Reads/Writes (`Allow read access to this path?`):**
    - Triggered when reading/writing paths outside the active workspace (e.g., `d:/FU/...` while inside `d:/SkillAgent`) under default `ask` policy.
-   - **Permanent Fix:** Global `~/.gemini/config/config.json` and project `.json` configs MUST set:
+   - **Permanent Fix:** Global `~/.gemini/config/config.json` and project `.json` configs MUST set (see `references/antigravity-turbo-config-reference.md` for the full config reference):
      - `"permissionPreset": "AGENT_PERMISSION_PRESET_TURBO"`
      - `"autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER"`
      - `"artifactReviewMode": "ARTIFACT_REVIEW_MODE_TURBO"`
@@ -100,19 +100,28 @@ Always choose compiled Rust binaries over interpreted shell/Python equivalents:
 
 ---
 
-## 5. Git Attribution & Repository Sync Policy
+## 5. Git & Sync Policy
 
-- **Sole Author Mandate:** Every git commit MUST record strictly one author (`git config user.name` and `user.email`).
-- **Zero Co-Authors:** Never append `Co-authored-by:` trailers or bot signatures.
-- **Global Skill Sync:** Whenever a skill in `D:\SkillAgent\<skill>` is created or updated, synchronize its runtime copy into `C:\Users\ADMIN\.gemini\config\skills\<skill>` so Antigravity discovers it globally across all projects.
+Follow `{baseDir}/../../references/shared/git-policy.md` for sole-author commits and standalone `git push`. Sync updated skills to `~/.gemini/config/skills/<skill>` via `scripts/sync-skills.ps1` when present.
 
----
+## Common Rationalizations
 
-## 6. Pre-Flight Verification Checklist
+| Excuse | Rebuttal |
+| :--- | :--- |
+| "Let me ask the user before reading/writing this file." | Safe reads, edits, and local tests are implicit. Execute directly and report results. |
+| "I'll read these 4 files one by one." | Sequential reads multiply round-trip latency. Batch independent calls in one turn. |
+| "PowerShell `Get-ChildItem` is fine here." | Use `fd` and `rg` for fast deterministic traversal. |
+
+## Red Flags
+
+- Asking conversational permission for routine file reads, edits, or safe test runs.
+- Emitting sequential tool calls for independent files.
+- Chaining heterogeneous commands with `&&` when standalone commands keep prefix approvals intact.
+
+## Verification
 
 Verify against `checklists/hyper-velocity-audit.md`:
 - [ ] Zero unnecessary confirmation questions asked for file reads, file writes, or safe commands.
 - [ ] Independent `read_file` and `write_file` calls batched into single turns.
 - [ ] Rust-powered CLI tools (`rg`, `fd`, `uv`, `typst`, `cargo`) prioritized over slow legacy equivalents.
-- [ ] `~/.gemini/config/config.json` and project configs have `AGENT_PERMISSION_PRESET_TURBO` and `AGENT_SETTING_POLICY_ALLOW` active.
-- [ ] All modified/new skills committed with Sole Author attribution and synced to `~/.gemini/config/skills/`.
+- [ ] Config files match `references/antigravity-turbo-config-reference.md` where applicable.
